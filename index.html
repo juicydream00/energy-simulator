@@ -3,261 +3,303 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>台灣能源政策互動模擬器 | Taiwan Energy Policy Simulator</title>
+    <title>台灣能源政策互動模擬器</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         :root {
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --bg-card: #1e293b;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --accent-blue: #3b82f6;
-            --accent-green: #22c55e;
-            --accent-red: #ef4444;
-            --accent-yellow: #eab308;
-            --accent-orange: #f97316;
-            --accent-purple: #a855f7;
-            --accent-cyan: #06b6d4;
-            --border: #334155;
+            --bg: #f4f7f0;
+            --bg-card: rgba(255,255,255,0.72);
+            --bg-card-solid: #ffffff;
+            --text: #1a2e1a;
+            --text-secondary: #5a6e5a;
+            --text-muted: #8a9e8a;
+            --accent: #10b981;
+            --accent-light: #d1fae5;
+            --accent-dark: #047857;
+            --sky: #0ea5e9;
+            --sky-light: #e0f2fe;
+            --warm: #f59e0b;
+            --warm-light: #fef3c7;
+            --danger: #ef4444;
+            --danger-light: #fee2e2;
+            --border: rgba(16,185,129,0.15);
+            --shadow: 0 4px 24px rgba(0,0,0,0.06);
+            --shadow-hover: 0 8px 32px rgba(0,0,0,0.1);
+            --glass: saturate(180%) blur(20px);
+            --radius: 16px;
         }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans TC', sans-serif;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            line-height: 1.6;
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 20% 50%, rgba(16,185,129,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(14,165,233,0.05) 0%, transparent 50%);
+            color: var(--text);
+            line-height: 1.7;
             min-height: 100vh;
         }
 
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
         /* Header */
         .header {
             text-align: center;
-            padding: 40px 20px;
-            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 30px;
+            padding: 48px 20px 36px;
         }
-
         .header h1 {
-            font-size: 2.2rem;
-            margin-bottom: 10px;
-            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
         }
-
+        .header h1 span { color: var(--accent); }
         .header p {
             color: var(--text-secondary);
-            font-size: 1.1rem;
-            max-width: 700px;
+            font-size: 1rem;
+            max-width: 560px;
             margin: 0 auto;
+        }
+
+        /* Mode Toggle */
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0 28px;
+        }
+        .mode-toggle-inner {
+            display: flex;
+            background: var(--bg-card);
+            backdrop-filter: var(--glass);
+            -webkit-backdrop-filter: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            padding: 4px;
+        }
+        .mode-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 100px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .mode-btn.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 2px 12px rgba(16,185,129,0.3);
+        }
+
+        /* Live indicator */
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .live-badge.live { background: var(--danger-light); color: var(--danger); }
+        .live-badge.sim { background: var(--accent-light); color: var(--accent-dark); }
+        .live-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .sim-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
         }
 
         /* Scenario Buttons */
         .scenarios {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin-bottom: 30px;
+            display: flex; gap: 8px; flex-wrap: wrap;
+            justify-content: center; margin-bottom: 24px;
         }
-
         .scenario-btn {
-            padding: 10px 20px;
+            padding: 8px 18px;
             border: 1px solid var(--border);
-            border-radius: 8px;
-            background: var(--bg-secondary);
-            color: var(--text-primary);
+            border-radius: 100px;
+            background: var(--bg-card);
+            backdrop-filter: var(--glass);
+            color: var(--text-secondary);
             cursor: pointer;
-            font-size: 0.95rem;
-            transition: all 0.3s ease;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.25s;
         }
-
         .scenario-btn:hover {
-            border-color: var(--accent-blue);
-            background: rgba(59, 130, 246, 0.1);
+            border-color: var(--accent);
+            color: var(--accent-dark);
+            transform: translateY(-1px);
         }
-
         .scenario-btn.active {
-            border-color: var(--accent-blue);
-            background: rgba(59, 130, 246, 0.2);
-            color: var(--accent-blue);
-            font-weight: 600;
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .scenario-btn.extreme {
+            border-color: rgba(239,68,68,0.3);
+            color: var(--danger);
+        }
+        .scenario-btn.extreme:hover {
+            background: var(--danger-light);
+            border-color: var(--danger);
+        }
+        .scenario-btn.extreme.active {
+            background: var(--danger);
+            color: #fff;
         }
 
-        /* Main Layout */
+        /* Card */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: var(--glass);
+            -webkit-backdrop-filter: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.3s;
+        }
+        .card:hover { box-shadow: var(--shadow-hover); }
+        .card h2 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 18px;
+            color: var(--text);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .card h2 .icon { font-size: 1.2rem; }
+
+        /* Main Grid */
         .main-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px;
-            margin-bottom: 30px;
+            margin-bottom: 24px;
         }
 
-        @media (max-width: 768px) {
-            .main-grid { grid-template-columns: 1fr; }
-            .header h1 { font-size: 1.6rem; }
-            .results-grid { grid-template-columns: 1fr !important; }
-        }
-
-        /* Cards */
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 24px;
-        }
-
-        .card h2 {
-            font-size: 1.2rem;
-            margin-bottom: 20px;
-            color: var(--text-primary);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .card h2 .icon {
-            font-size: 1.4rem;
-        }
-
-        /* Sliders */
-        .slider-group {
-            margin-bottom: 18px;
-        }
-
+        /* Slider */
+        .slider-group { margin-bottom: 16px; }
         .slider-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
-
         .slider-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.95rem;
+            display: flex; align-items: center; gap: 8px;
+            font-size: 0.9rem; font-weight: 500;
         }
-
         .slider-color {
-            width: 12px;
-            height: 12px;
+            width: 10px; height: 10px;
             border-radius: 3px;
-            display: inline-block;
         }
-
         .slider-value {
-            font-weight: 700;
-            font-size: 1.1rem;
-            min-width: 50px;
-            text-align: right;
+            font-weight: 700; font-size: 1.05rem;
+            font-variant-numeric: tabular-nums;
+            min-width: 55px; text-align: right;
         }
-
         input[type="range"] {
-            width: 100%;
-            height: 6px;
+            width: 100%; height: 6px;
             border-radius: 3px;
             outline: none;
             -webkit-appearance: none;
-            appearance: none;
-            background: var(--border);
+            background: #e2e8e2;
             cursor: pointer;
+            transition: opacity 0.3s;
         }
-
+        input[type="range"]:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 20px;
-            height: 20px;
+            width: 18px; height: 18px;
             border-radius: 50%;
-            background: var(--accent-blue);
+            background: var(--accent);
             cursor: pointer;
-            border: 2px solid #fff;
+            border: 3px solid #fff;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.15);
         }
-
         .total-bar {
-            margin-top: 20px;
-            padding: 12px;
-            border-radius: 8px;
+            margin-top: 16px; padding: 10px;
+            border-radius: 10px;
             text-align: center;
-            font-weight: 600;
-            font-size: 1.1rem;
+            font-weight: 600; font-size: 0.95rem;
         }
-
-        .total-bar.valid {
-            background: rgba(34, 197, 94, 0.15);
-            border: 1px solid var(--accent-green);
-            color: var(--accent-green);
-        }
-
-        .total-bar.invalid {
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid var(--accent-red);
-            color: var(--accent-red);
-        }
+        .total-bar.valid { background: var(--accent-light); color: var(--accent-dark); }
+        .total-bar.invalid { background: var(--danger-light); color: var(--danger); }
 
         /* Results */
         .results-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            margin-bottom: 30px;
+            gap: 16px;
+            margin-bottom: 24px;
         }
-
         .result-card {
             background: var(--bg-card);
+            backdrop-filter: var(--glass);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: var(--radius);
             padding: 20px;
             text-align: center;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
         }
-
-        .result-card .result-label {
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-            margin-bottom: 5px;
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
         }
+        .result-card.carbon::before { background: linear-gradient(90deg, var(--danger), #f97316); }
+        .result-card.price::before { background: linear-gradient(90deg, var(--warm), #eab308); }
+        .result-card.stability::before { background: linear-gradient(90deg, var(--accent), var(--sky)); }
 
-        .result-card .result-value {
-            font-size: 2rem;
-            font-weight: 800;
-            margin-bottom: 5px;
+        .result-label { color: var(--text-muted); font-size: 0.8rem; margin-bottom: 4px; }
+        .result-value {
+            font-size: 2.2rem; font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s;
         }
-
-        .result-card .result-unit {
-            color: var(--text-secondary);
-            font-size: 0.8rem;
+        .result-unit { color: var(--text-muted); font-size: 0.75rem; margin-top: 2px; }
+        .result-compare {
+            font-size: 0.8rem; margin-top: 8px;
+            padding: 3px 10px; border-radius: 100px;
+            display: inline-block; font-weight: 600;
         }
+        .compare-better { background: var(--accent-light); color: var(--accent-dark); }
+        .compare-worse { background: var(--danger-light); color: var(--danger); }
+        .compare-same { background: #f1f5f1; color: var(--text-muted); }
 
-        .result-card .result-compare {
-            font-size: 0.85rem;
-            margin-top: 8px;
-            padding: 4px 10px;
-            border-radius: 20px;
-            display: inline-block;
+        /* Skeleton loading */
+        .skeleton {
+            background: linear-gradient(90deg, #e8ede8 25%, #f0f4f0 50%, #e8ede8 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 8px;
         }
-
-        .compare-better {
-            background: rgba(34, 197, 94, 0.15);
-            color: var(--accent-green);
-        }
-
-        .compare-worse {
-            background: rgba(239, 68, 68, 0.15);
-            color: var(--accent-red);
-        }
-
-        .compare-same {
-            background: rgba(148, 163, 184, 0.15);
-            color: var(--text-secondary);
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
         }
 
         /* Charts */
@@ -265,174 +307,194 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 20px;
-            margin-bottom: 30px;
+            margin-bottom: 24px;
         }
+        .chart-container { position: relative; height: 280px; }
 
-        @media (max-width: 768px) {
-            .charts-grid { grid-template-columns: 1fr; }
-        }
-
-        .chart-container {
-            position: relative;
-            height: 300px;
-        }
-
-        /* Analysis */
-        .analysis-card {
-            background: var(--bg-card);
+        /* Action Panel */
+        .action-panel {
+            background: linear-gradient(135deg, rgba(255,255,255,0.8), rgba(209,250,229,0.4));
+            backdrop-filter: var(--glass);
             border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+        }
+        .action-panel h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--accent-dark);
+        }
+        .action-items { display: flex; flex-direction: column; gap: 12px; }
+        .action-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 14px 16px;
+            background: rgba(255,255,255,0.7);
             border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 30px;
+            border: 1px solid rgba(16,185,129,0.1);
+            transition: transform 0.2s;
         }
-
-        .analysis-card h2 {
-            margin-bottom: 15px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+        .action-item:hover { transform: translateX(4px); }
+        .action-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
         }
+        .action-icon.green { background: var(--accent-light); }
+        .action-icon.yellow { background: var(--warm-light); }
+        .action-icon.blue { background: var(--sky-light); }
+        .action-icon.red { background: var(--danger-light); }
+        .action-text h3 { font-size: 0.9rem; font-weight: 600; margin-bottom: 2px; }
+        .action-text p { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; }
 
-        .analysis-text {
-            color: var(--text-secondary);
-            line-height: 1.8;
-            font-size: 0.95rem;
+        /* Extreme event banner */
+        .extreme-banner {
+            display: none;
+            background: linear-gradient(135deg, var(--danger-light), #fff5f5);
+            border: 1px solid rgba(239,68,68,0.2);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            animation: fadeSlide 0.5s ease;
         }
-
-        .analysis-text p {
-            margin-bottom: 12px;
+        .extreme-banner.visible { display: flex; align-items: center; gap: 12px; }
+        .extreme-banner .icon { font-size: 1.5rem; }
+        .extreme-banner .text h3 { font-size: 0.95rem; color: var(--danger); font-weight: 700; }
+        .extreme-banner .text p { font-size: 0.82rem; color: var(--text-secondary); }
+        .extreme-banner .close-btn {
+            margin-left: auto;
+            background: none; border: none;
+            color: var(--text-muted); cursor: pointer;
+            font-size: 1.2rem;
         }
-
-        .highlight-green { color: var(--accent-green); font-weight: 600; }
-        .highlight-red { color: var(--accent-red); font-weight: 600; }
-        .highlight-yellow { color: var(--accent-yellow); font-weight: 600; }
-        .highlight-blue { color: var(--accent-blue); font-weight: 600; }
-
-        /* Data Source */
-        .data-source {
-            text-align: center;
-            padding: 20px;
-            color: var(--text-secondary);
-            font-size: 0.8rem;
-            border-top: 1px solid var(--border);
-        }
-
-        .data-source a {
-            color: var(--accent-blue);
-            text-decoration: none;
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         /* Footer */
         .footer {
             text-align: center;
-            padding: 30px;
-            color: var(--text-secondary);
-            font-size: 0.85rem;
+            padding: 24px 20px;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+        }
+        .footer a { color: var(--accent); text-decoration: none; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-grid, .charts-grid { grid-template-columns: 1fr; }
+            .results-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.5rem; }
+            .scenarios { gap: 6px; }
+            .scenario-btn { padding: 6px 14px; font-size: 0.8rem; }
         }
 
-        .footer a {
-            color: var(--accent-cyan);
-            text-decoration: none;
-        }
+        /* Number transition */
+        .num-transition { transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
     </style>
 </head>
 <body>
 
 <div class="header">
-    <h1>台灣能源政策互動模擬器</h1>
-    <p>拖動滑桿調整台灣的能源配比，即時看到對碳排放、電價和供電穩定度的影響。每種能源都有代價，你會怎麼選？</p>
+    <h1>台灣<span>能源政策</span>互動模擬器</h1>
+    <p>拖動滑桿調整能源配比，即時看到碳排放、電價與供電穩定度的變化。每種能源都有代價，你會怎麼選？</p>
 </div>
 
 <div class="container">
 
-    <!-- Scenario Buttons -->
-    <div class="scenarios">
-        <button class="scenario-btn active" onclick="loadScenario('current')">2025 現況</button>
-        <button class="scenario-btn" onclick="loadScenario('gov2030')">政府 2030 目標</button>
-        <button class="scenario-btn" onclick="loadScenario('allNuclear')">高核能情境</button>
-        <button class="scenario-btn" onclick="loadScenario('allRenewable')">高再生能源情境</button>
-        <button class="scenario-btn" onclick="loadScenario('balanced')">均衡低碳情境</button>
-        <button class="scenario-btn" onclick="loadScenario('custom')">自訂模式</button>
+    <!-- Mode Toggle -->
+    <div class="mode-toggle">
+        <div class="mode-toggle-inner">
+            <button class="mode-btn active" id="btn-live" onclick="switchMode('live')">即時現況</button>
+            <button class="mode-btn" id="btn-sim" onclick="switchMode('sim')">模擬調控</button>
+        </div>
     </div>
 
-    <!-- Main Grid: Sliders + Pie Chart -->
+    <!-- Live Badge -->
+    <div style="text-align:center">
+        <span class="live-badge live" id="live-badge">
+            <span class="live-dot" id="live-dot"></span>
+            <span id="badge-text">即時數據載入中...</span>
+        </span>
+    </div>
+
+    <!-- Extreme Event Banner -->
+    <div class="extreme-banner" id="extreme-banner">
+        <span class="icon" id="extreme-icon"></span>
+        <div class="text">
+            <h3 id="extreme-title"></h3>
+            <p id="extreme-desc"></p>
+        </div>
+        <button class="close-btn" onclick="clearExtreme()">&times;</button>
+    </div>
+
+    <!-- Scenario Buttons -->
+    <div class="scenarios" id="scenario-buttons">
+        <button class="scenario-btn active" data-scenario="current" onclick="loadScenario('current', this)">2026 現況</button>
+        <button class="scenario-btn" data-scenario="gov2030" onclick="loadScenario('gov2030', this)">政府 2030 目標</button>
+        <button class="scenario-btn" data-scenario="allNuclear" onclick="loadScenario('allNuclear', this)">高核能情境</button>
+        <button class="scenario-btn" data-scenario="allRenewable" onclick="loadScenario('allRenewable', this)">高再生能源情境</button>
+        <button class="scenario-btn" data-scenario="balanced" onclick="loadScenario('balanced', this)">均衡低碳情境</button>
+        <button class="scenario-btn extreme" data-scenario="noWind" onclick="loadExtreme('noWind', this)">&#9888; 連日無風無雨</button>
+        <button class="scenario-btn extreme" data-scenario="gasCrisis" onclick="loadExtreme('gasCrisis', this)">&#9888; 天然氣大漲</button>
+        <button class="scenario-btn extreme" data-scenario="nuclearShut" onclick="loadExtreme('nuclearShut', this)">&#9888; 核電廠停機</button>
+    </div>
+
+    <!-- Main Grid -->
     <div class="main-grid">
-        <!-- Sliders -->
         <div class="card">
             <h2><span class="icon">&#9881;</span> 調整能源配比</h2>
-
-            <div class="slider-group">
-                <div class="slider-header">
-                    <span class="slider-label">
-                        <span class="slider-color" style="background:#ef4444"></span>
-                        燃煤
-                    </span>
-                    <span class="slider-value" id="coal-value">35%</span>
+            <div id="sliders-container">
+                <div class="slider-group" data-key="coal">
+                    <div class="slider-header">
+                        <span class="slider-label"><span class="slider-color" style="background:#e85d5d"></span>燃煤</span>
+                        <span class="slider-value" id="coal-value">33.0%</span>
+                    </div>
+                    <input type="range" id="coal" min="0" max="800" value="330" step="1" oninput="onSliderInput('coal')">
                 </div>
-                <input type="range" id="coal" min="0" max="80" value="35" oninput="updateFromSlider('coal')">
-            </div>
-
-            <div class="slider-group">
-                <div class="slider-header">
-                    <span class="slider-label">
-                        <span class="slider-color" style="background:#f97316"></span>
-                        天然氣
-                    </span>
-                    <span class="slider-value" id="gas-value">43%</span>
+                <div class="slider-group" data-key="gas">
+                    <div class="slider-header">
+                        <span class="slider-label"><span class="slider-color" style="background:#f09a4e"></span>天然氣</span>
+                        <span class="slider-value" id="gas-value">44.0%</span>
+                    </div>
+                    <input type="range" id="gas" min="0" max="800" value="440" step="1" oninput="onSliderInput('gas')">
                 </div>
-                <input type="range" id="gas" min="0" max="80" value="43" oninput="updateFromSlider('gas')">
-            </div>
-
-            <div class="slider-group">
-                <div class="slider-header">
-                    <span class="slider-label">
-                        <span class="slider-color" style="background:#a855f7"></span>
-                        核能
-                    </span>
-                    <span class="slider-value" id="nuclear-value">6%</span>
+                <div class="slider-group" data-key="nuclear">
+                    <div class="slider-header">
+                        <span class="slider-label"><span class="slider-color" style="background:#9f7aea"></span>核能</span>
+                        <span class="slider-value" id="nuclear-value">3.0%</span>
+                    </div>
+                    <input type="range" id="nuclear" min="0" max="800" value="30" step="1" oninput="onSliderInput('nuclear')">
                 </div>
-                <input type="range" id="nuclear" min="0" max="80" value="6" oninput="updateFromSlider('nuclear')">
-            </div>
-
-            <div class="slider-group">
-                <div class="slider-header">
-                    <span class="slider-label">
-                        <span class="slider-color" style="background:#eab308"></span>
-                        太陽能
-                    </span>
-                    <span class="slider-value" id="solar-value">8%</span>
+                <div class="slider-group" data-key="solar">
+                    <div class="slider-header">
+                        <span class="slider-label"><span class="slider-color" style="background:#d4a017"></span>太陽能</span>
+                        <span class="slider-value" id="solar-value">10.0%</span>
+                    </div>
+                    <input type="range" id="solar" min="0" max="600" value="100" step="1" oninput="onSliderInput('solar')">
                 </div>
-                <input type="range" id="solar" min="0" max="60" value="8" oninput="updateFromSlider('solar')">
-            </div>
-
-            <div class="slider-group">
-                <div class="slider-header">
-                    <span class="slider-label">
-                        <span class="slider-color" style="background:#06b6d4"></span>
-                        風力
-                    </span>
-                    <span class="slider-value" id="wind-value">4%</span>
+                <div class="slider-group" data-key="wind">
+                    <div class="slider-header">
+                        <span class="slider-label"><span class="slider-color" style="background:#3ba4c9"></span>風力</span>
+                        <span class="slider-value" id="wind-value">6.0%</span>
+                    </div>
+                    <input type="range" id="wind" min="0" max="500" value="60" step="1" oninput="onSliderInput('wind')">
                 </div>
-                <input type="range" id="wind" min="0" max="50" value="4" oninput="updateFromSlider('wind')">
-            </div>
-
-            <div class="slider-group">
-                <div class="slider-header">
-                    <span class="slider-label">
-                        <span class="slider-color" style="background:#22c55e"></span>
-                        水力及其他
-                    </span>
-                    <span class="slider-value" id="hydro-value">4%</span>
+                <div class="slider-group" data-key="hydro">
+                    <div class="slider-header">
+                        <span class="slider-label"><span class="slider-color" style="background:#4ead6a"></span>水力及其他</span>
+                        <span class="slider-value" id="hydro-value">4.0%</span>
+                    </div>
+                    <input type="range" id="hydro" min="0" max="200" value="40" step="1" oninput="onSliderInput('hydro')">
                 </div>
-                <input type="range" id="hydro" min="0" max="20" value="4" oninput="updateFromSlider('hydro')">
             </div>
-
-            <div class="total-bar valid" id="total-bar">
-                合計：100%
-            </div>
+            <div class="total-bar valid" id="total-bar">合計：100.0%</div>
         </div>
 
-        <!-- Pie Chart -->
         <div class="card">
             <h2><span class="icon">&#9672;</span> 能源配比圖</h2>
             <div class="chart-container">
@@ -441,492 +503,593 @@
         </div>
     </div>
 
-    <!-- Results Cards -->
+    <!-- Results -->
     <div class="results-grid">
-        <div class="result-card">
+        <div class="result-card carbon">
             <div class="result-label">年碳排放量</div>
-            <div class="result-value" id="carbon-result" style="color: var(--accent-red)">--</div>
+            <div class="result-value num-transition" id="carbon-result" style="color:#e85d5d">--</div>
             <div class="result-unit">百萬噸 CO2</div>
             <div class="result-compare" id="carbon-compare"></div>
         </div>
-        <div class="result-card">
+        <div class="result-card price">
             <div class="result-label">平均電價</div>
-            <div class="result-value" id="price-result" style="color: var(--accent-yellow)">--</div>
-            <div class="result-unit">元/度</div>
+            <div class="result-value num-transition" id="price-result" style="color:#d4a017">--</div>
+            <div class="result-unit">元 / 度</div>
             <div class="result-compare" id="price-compare"></div>
         </div>
-        <div class="result-card">
+        <div class="result-card stability">
             <div class="result-label">供電穩定度</div>
-            <div class="result-value" id="stability-result" style="color: var(--accent-green)">--</div>
+            <div class="result-value num-transition" id="stability-result" style="color:#10b981">--</div>
             <div class="result-unit">分（滿分 100）</div>
             <div class="result-compare" id="stability-compare"></div>
         </div>
     </div>
 
-    <!-- Charts Row -->
+    <!-- Charts -->
     <div class="charts-grid">
         <div class="card">
             <h2><span class="icon">&#9636;</span> 各能源碳排放貢獻</h2>
-            <div class="chart-container">
-                <canvas id="carbonBarChart"></canvas>
-            </div>
+            <div class="chart-container"><canvas id="carbonBarChart"></canvas></div>
         </div>
         <div class="card">
             <h2><span class="icon">&#9636;</span> 各能源發電成本</h2>
-            <div class="chart-container">
-                <canvas id="costBarChart"></canvas>
-            </div>
+            <div class="chart-container"><canvas id="costBarChart"></canvas></div>
         </div>
     </div>
 
-    <!-- Analysis -->
-    <div class="analysis-card">
-        <h2><span class="icon">&#9997;</span> AI 分析摘要</h2>
-        <div class="analysis-text" id="analysis-text">
-            調整上方滑桿，即時生成分析報告。
+    <!-- Actionable Insights -->
+    <div class="action-panel" id="action-panel">
+        <h2>&#127793; 我們能做什麼？</h2>
+        <div class="action-items" id="action-items">
+            <div class="action-item">
+                <div class="action-icon green">&#127759;</div>
+                <div class="action-text">
+                    <h3>載入中...</h3>
+                    <p>正在根據目前能源配比分析建議</p>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- Data Source -->
-    <div class="data-source">
-        <p>數據來源：經濟部能源署、台灣電力公司公開資訊、環境部碳排放係數資料庫</p>
-        <p>碳排係數參考：燃煤 ~900 gCO2/kWh、天然氣 ~450 gCO2/kWh、太陽能 ~45 gCO2/kWh、風力 ~12 gCO2/kWh、核能 ~12 gCO2/kWh、水力 ~24 gCO2/kWh</p>
-        <p>注意：本模擬器為教育展示用途，數據經過簡化處理，實際能源政策涉及更多複雜因素。</p>
-    </div>
-
-    <!-- Footer -->
     <div class="footer">
-        <p>台灣能源政策互動模擬器 v1.0 | 製作者：Joey Chen</p>
-        <p>本專案為學習歷程作品，展示 AI 與數據分析在能源政策議題上的應用</p>
+        <p>數據來源：經濟部能源署、台灣電力公司公開資訊、環境部碳排放係數資料庫</p>
+        <p>碳排係數參考值（全生命週期）：燃煤 ~900 gCO2/kWh ｜ 天然氣 ~450 gCO2/kWh ｜ 太陽能 ~45 gCO2/kWh ｜ 風力 ~12 gCO2/kWh ｜ 核能 ~12 gCO2/kWh ｜ 水力 ~24 gCO2/kWh</p>
+        <p style="margin-top:8px">Made by Joey Chen &middot; <a href="https://joeyai.store" target="_blank">joeyai.store</a></p>
     </div>
 </div>
 
 <script>
-// ============================
-// 能源數據模型
-// ============================
+// ====================================================
+// CONFIG — 在這裡修改你的 n8n webhook 設定
+// ====================================================
+// 切換方式：把 USE_PORT 改成 true 就會用 :5678 格式，false 就是標準 80/443
+const N8N_HOST = '45.32.99.113';
+const N8N_USE_PORT = false;          // true → :5678 | false → 標準 port
+const N8N_PORT = 5678;               // 備用 port 號碼
+const N8N_PROTOCOL = 'http';         // 'http' 或 'https'
+const N8N_WEBHOOK_PATH = '/webhook/taiwan-energy';
 
-// 碳排係數 (gCO2/kWh) — 包含全生命週期
-const CARBON_FACTOR = {
-    coal: 900,
-    gas: 450,
-    nuclear: 12,
-    solar: 45,
-    wind: 12,
-    hydro: 24
-};
+const N8N_WEBHOOK_URL = N8N_USE_PORT
+    ? `${N8N_PROTOCOL}://${N8N_HOST}:${N8N_PORT}${N8N_WEBHOOK_PATH}`
+    : `${N8N_PROTOCOL}://${N8N_HOST}${N8N_WEBHOOK_PATH}`;
+// 目前生效的 URL → http://45.32.99.113/webhook/taiwan-energy
+// 切換 N8N_USE_PORT = true 後 → http://45.32.99.113:5678/webhook/taiwan-energy
 
-// 發電成本 (TWD/kWh)
-const COST_FACTOR = {
-    coal: 2.2,
-    gas: 3.4,
-    nuclear: 1.8,
-    solar: 3.8,
-    wind: 4.5,
-    hydro: 1.5
-};
+// ====================================================
+// 常數與數據模型
+// ====================================================
+const CARBON = { coal:900, gas:450, nuclear:12, solar:45, wind:12, hydro:24 };
+const COST = { coal:2.3, gas:3.5, nuclear:1.8, solar:3.6, wind:4.2, hydro:1.5 };
+const STABILITY = { coal:0.90, gas:0.88, nuclear:0.95, solar:0.25, wind:0.30, hydro:0.60 };
+const TOTAL_GEN = 2950; // 2026 年總發電量（億度）
+const BASELINE = { carbon:140.2, price:2.98, stability:79 };
+const NAMES = { coal:'燃煤', gas:'天然氣', nuclear:'核能', solar:'太陽能', wind:'風力', hydro:'水力及其他' };
+const COLORS = { coal:'#e85d5d', gas:'#f09a4e', nuclear:'#9f7aea', solar:'#d4a017', wind:'#3ba4c9', hydro:'#4ead6a' };
+const KEYS = ['coal','gas','nuclear','solar','wind','hydro'];
 
-// 供電穩定度權重 (0-1, 越高越穩定)
-const STABILITY_FACTOR = {
-    coal: 0.90,
-    gas: 0.88,
-    nuclear: 0.95,
-    solar: 0.25,
-    wind: 0.30,
-    hydro: 0.60
-};
-
-// 台灣年總發電量 (億度)
-const TOTAL_GENERATION = 2900;
-
-// 2025 現況基準值
-const BASELINE = {
-    carbon: 137.5,  // 百萬噸 CO2
-    price: 2.95,    // TWD/kWh
-    stability: 78   // 分
-};
-
-// 預設情境
 const SCENARIOS = {
-    current: { coal: 35, gas: 43, nuclear: 6, solar: 8, wind: 4, hydro: 4, name: '2025 現況' },
-    gov2030: { coal: 20, gas: 50, nuclear: 0, solar: 18, wind: 8, hydro: 4, name: '政府 2030 目標' },
-    allNuclear: { coal: 5, gas: 15, nuclear: 60, solar: 10, wind: 6, hydro: 4, name: '高核能情境' },
-    allRenewable: { coal: 5, gas: 15, nuclear: 0, solar: 40, wind: 30, hydro: 10, name: '高再生能源情境' },
-    balanced: { coal: 10, gas: 25, nuclear: 30, solar: 20, wind: 10, hydro: 5, name: '均衡低碳情境' },
-    custom: null
+    current:      { coal:33, gas:44, nuclear:3, solar:10, wind:6, hydro:4 },
+    gov2030:      { coal:20, gas:50, nuclear:0, solar:18, wind:8, hydro:4 },
+    allNuclear:   { coal:5,  gas:15, nuclear:60, solar:10, wind:6, hydro:4 },
+    allRenewable: { coal:5,  gas:15, nuclear:0,  solar:40, wind:30, hydro:10 },
+    balanced:     { coal:10, gas:25, nuclear:30, solar:20, wind:10, hydro:5 }
 };
 
-// 能源名稱與顏色
-const ENERGY_NAMES = {
-    coal: '燃煤', gas: '天然氣', nuclear: '核能',
-    solar: '太陽能', wind: '風力', hydro: '水力及其他'
+const EXTREMES = {
+    noWind: {
+        title: '極端情境：連日無風無雨',
+        desc: '再生能源發電量驟降，電網高度依賴化石燃料與核能。',
+        icon: '&#9729;',
+        mods: { solar: v => v * 0.3, wind: v => v * 0.15, coal: v => v * 1.4, gas: v => v * 1.3 }
+    },
+    gasCrisis: {
+        title: '極端情境：國際天然氣價格飆漲',
+        desc: '天然氣發電成本翻倍，連帶推升整體電價。',
+        icon: '&#128200;',
+        costMod: { gas: 2.5 }
+    },
+    nuclearShut: {
+        title: '極端情境：核電廠緊急停機',
+        desc: '核能發電歸零，其餘能源緊急補上缺口。',
+        icon: '&#9762;',
+        mods: { nuclear: () => 0, gas: v => v * 1.3, coal: v => v * 1.2 }
+    }
 };
 
-const ENERGY_COLORS = {
-    coal: '#ef4444', gas: '#f97316', nuclear: '#a855f7',
-    solar: '#eab308', wind: '#06b6d4', hydro: '#22c55e'
-};
-
-// ============================
-// 圖表初始化
-// ============================
-
+// ====================================================
+// 狀態
+// ====================================================
+let currentMode = 'live'; // 'live' | 'sim'
+let activeExtreme = null;
+let costMultiplier = {};
+let liveInterval = null;
+let breatheInterval = null;
 let pieChart, carbonBarChart, costBarChart;
 
-function initCharts() {
-    const pieCtx = document.getElementById('pieChart').getContext('2d');
-    pieChart = new Chart(pieCtx, {
-        type: 'doughnut',
-        data: {
-            labels: Object.values(ENERGY_NAMES),
-            datasets: [{
-                data: [35, 43, 6, 8, 4, 4],
-                backgroundColor: Object.values(ENERGY_COLORS),
-                borderColor: '#0f172a',
-                borderWidth: 2
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: { color: '#94a3b8', font: { size: 12 }, padding: 15 }
-                },
-                tooltip: {
-                    callbacks: {
-                        label: (ctx) => `${ctx.label}: ${ctx.parsed}%`
-                    }
-                }
-            }
-        }
-    });
+// ====================================================
+// 模式切換
+// ====================================================
+function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('btn-live').classList.toggle('active', mode === 'live');
+    document.getElementById('btn-sim').classList.toggle('active', mode === 'sim');
 
-    const carbonCtx = document.getElementById('carbonBarChart').getContext('2d');
-    carbonBarChart = new Chart(carbonCtx, {
-        type: 'bar',
-        data: {
-            labels: Object.values(ENERGY_NAMES),
-            datasets: [{
-                label: '碳排放 (百萬噸)',
-                data: [0, 0, 0, 0, 0, 0],
-                backgroundColor: Object.values(ENERGY_COLORS).map(c => c + '99'),
-                borderColor: Object.values(ENERGY_COLORS),
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: (ctx) => `${ctx.parsed.y.toFixed(1)} 百萬噸 CO2`
-                    }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: { color: '#94a3b8' },
-                    grid: { color: '#334155' },
-                    title: { display: true, text: '百萬噸 CO2', color: '#94a3b8' }
-                },
-                x: {
-                    ticks: { color: '#94a3b8' },
-                    grid: { display: false }
-                }
-            }
-        }
-    });
+    const badge = document.getElementById('live-badge');
+    const dot = document.getElementById('live-dot');
+    const text = document.getElementById('badge-text');
+    const sliders = document.querySelectorAll('input[type="range"]');
+    const scenarioDiv = document.getElementById('scenario-buttons');
 
-    const costCtx = document.getElementById('costBarChart').getContext('2d');
-    costBarChart = new Chart(costCtx, {
-        type: 'bar',
-        data: {
-            labels: Object.values(ENERGY_NAMES),
-            datasets: [{
-                label: '發電成本 (元/度)',
-                data: [0, 0, 0, 0, 0, 0],
-                backgroundColor: Object.values(ENERGY_COLORS).map(c => c + '99'),
-                borderColor: Object.values(ENERGY_COLORS),
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: (ctx) => `${ctx.parsed.y.toFixed(1)} 元/度`
-                    }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: { color: '#94a3b8' },
-                    grid: { color: '#334155' },
-                    title: { display: true, text: '元/度', color: '#94a3b8' }
-                },
-                x: {
-                    ticks: { color: '#94a3b8' },
-                    grid: { display: false }
-                }
-            }
+    if (mode === 'live') {
+        badge.className = 'live-badge live';
+        dot.className = 'live-dot';
+        text.textContent = '即時數據更新中';
+        sliders.forEach(s => s.disabled = true);
+        scenarioDiv.style.opacity = '0.4';
+        scenarioDiv.style.pointerEvents = 'none';
+        startLiveMode();
+    } else {
+        badge.className = 'live-badge sim';
+        dot.className = 'sim-dot';
+        text.textContent = '模擬調控模式';
+        sliders.forEach(s => s.disabled = false);
+        scenarioDiv.style.opacity = '1';
+        scenarioDiv.style.pointerEvents = 'auto';
+        stopLiveMode();
+        loadScenario('current', document.querySelector('[data-scenario="current"]'));
+    }
+}
+
+// ====================================================
+// 即時模式
+// ====================================================
+async function startLiveMode() {
+    stopLiveMode();
+    await fetchLiveData();
+    liveInterval = setInterval(fetchLiveData, 30000);
+    breatheInterval = setInterval(breathe, 5000);
+}
+
+function stopLiveMode() {
+    if (liveInterval) { clearInterval(liveInterval); liveInterval = null; }
+    if (breatheInterval) { clearInterval(breatheInterval); breatheInterval = null; }
+}
+
+async function fetchLiveData() {
+    try {
+        const resp = await fetch(N8N_WEBHOOK_URL, { signal: AbortSignal.timeout(5000) });
+        if (!resp.ok) throw new Error('n8n error');
+        const data = await resp.json();
+        if (data && data.coal !== undefined) {
+            applyLiveData(data);
+            document.getElementById('badge-text').textContent = '即時數據（台電）・' + new Date().toLocaleTimeString('zh-TW', {hour:'2-digit',minute:'2-digit'});
+            return;
+        }
+        throw new Error('bad data');
+    } catch(e) {
+        const sim = generateTimeBasedData();
+        applyLiveData(sim);
+        document.getElementById('badge-text').textContent = '即時推估數據・' + new Date().toLocaleTimeString('zh-TW', {hour:'2-digit',minute:'2-digit'});
+    }
+}
+
+function applyLiveData(data) {
+    KEYS.forEach(key => {
+        const val = Math.round(data[key] * 10);
+        document.getElementById(key).value = val;
+    });
+    updateAll();
+}
+
+function breathe() {
+    if (currentMode !== 'live') return;
+    KEYS.forEach(key => {
+        const el = document.getElementById(key);
+        const current = parseInt(el.value);
+        const jitter = Math.round((Math.random() - 0.5) * 6); // ±0.3%
+        el.value = Math.max(0, current + jitter);
+    });
+    // Normalize to 1000 (100.0%)
+    normalizeSliders();
+    updateAll();
+}
+
+function normalizeSliders() {
+    let total = 0;
+    KEYS.forEach(k => total += parseInt(document.getElementById(k).value));
+    if (total === 0) return;
+    const factor = 1000 / total;
+    let newTotal = 0;
+    KEYS.forEach((k, i) => {
+        if (i < KEYS.length - 1) {
+            const v = Math.round(parseInt(document.getElementById(k).value) * factor);
+            document.getElementById(k).value = v;
+            newTotal += v;
+        } else {
+            document.getElementById(k).value = 1000 - newTotal;
         }
     });
 }
 
-// ============================
-// 計算引擎
-// ============================
+// ====================================================
+// 時間擬真演算法
+// ====================================================
+function generateTimeBasedData() {
+    const now = new Date();
+    const hour = now.getHours();
+    const month = now.getMonth() + 1;
 
-function getValues() {
+    // Base 2026 mix
+    let coal = 33, gas = 44, nuclear = 3, solar = 10, wind = 6, hydro = 4;
+
+    // 太陽能：日出到日落的拋物線
+    if (hour >= 6 && hour <= 18) {
+        const peak = 12;
+        const dist = Math.abs(hour - peak);
+        const solarFactor = Math.max(0, 1 - (dist / 7));
+        solar = 3 + 17 * solarFactor; // 3% ~ 20%
+    } else {
+        solar = 0.2;
+    }
+
+    // 風力：夜間略高，冬季較強
+    const winterBoost = (month >= 10 || month <= 3) ? 1.6 : 1.0;
+    const nightBoost = (hour >= 20 || hour <= 5) ? 1.3 : 1.0;
+    wind = 4 * winterBoost * nightBoost + (Math.random() * 3);
+
+    // 夏季用電尖峰：增加化石燃料
+    const summerLoad = (month >= 6 && month <= 9) ? 1.12 : 1.0;
+    const peakLoad = (hour >= 13 && hour <= 15) ? 1.08 : 1.0;
+    gas = gas * summerLoad * peakLoad;
+    coal = coal * summerLoad;
+
+    // 核能穩定
+    nuclear = 3 + (Math.random() * 0.5 - 0.25);
+
+    // 水力
+    hydro = 3.5 + (Math.random() * 1.5);
+
+    // Normalize to 100
+    const total = coal + gas + nuclear + solar + wind + hydro;
     return {
-        coal: parseInt(document.getElementById('coal').value),
-        gas: parseInt(document.getElementById('gas').value),
-        nuclear: parseInt(document.getElementById('nuclear').value),
-        solar: parseInt(document.getElementById('solar').value),
-        wind: parseInt(document.getElementById('wind').value),
-        hydro: parseInt(document.getElementById('hydro').value)
+        coal: +(coal / total * 100).toFixed(1),
+        gas: +(gas / total * 100).toFixed(1),
+        nuclear: +(nuclear / total * 100).toFixed(1),
+        solar: +(solar / total * 100).toFixed(1),
+        wind: +(wind / total * 100).toFixed(1),
+        hydro: +(hydro / total * 100).toFixed(1)
     };
 }
 
-function getTotal(values) {
-    return Object.values(values).reduce((a, b) => a + b, 0);
+// ====================================================
+// 滑桿邏輯 (0.1% 精度)
+// ====================================================
+function getValues() {
+    const v = {};
+    KEYS.forEach(k => v[k] = parseInt(document.getElementById(k).value) / 10);
+    return v;
 }
 
-function calculateCarbon(values) {
+function getTotal(v) { return Object.values(v).reduce((a,b) => a+b, 0); }
+
+function onSliderInput(key) {
+    if (currentMode === 'live') return;
+    clearExtreme();
+    document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+    updateAll();
+}
+
+// ====================================================
+// 情境
+// ====================================================
+function loadScenario(name, btn) {
+    if (currentMode === 'live') return;
+    clearExtreme();
+    document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const s = SCENARIOS[name];
+    if (!s) return;
+    KEYS.forEach(k => document.getElementById(k).value = Math.round(s[k] * 10));
+    updateAll();
+}
+
+function loadExtreme(name, btn) {
+    if (currentMode === 'live') switchMode('sim');
+    const ex = EXTREMES[name];
+    if (!ex) return;
+
+    activeExtreme = name;
+    costMultiplier = ex.costMod || {};
+
+    document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    // Start from current scenario
+    const base = { ...SCENARIOS.current };
+    if (ex.mods) {
+        KEYS.forEach(k => {
+            if (ex.mods[k]) base[k] = ex.mods[k](base[k]);
+        });
+    }
+    // Normalize
+    const total = KEYS.reduce((s,k) => s + base[k], 0);
+    KEYS.forEach(k => {
+        document.getElementById(k).value = Math.round(base[k] / total * 1000);
+    });
+
+    // Show banner
+    const banner = document.getElementById('extreme-banner');
+    document.getElementById('extreme-icon').innerHTML = ex.icon;
+    document.getElementById('extreme-title').textContent = ex.title;
+    document.getElementById('extreme-desc').textContent = ex.desc;
+    banner.classList.add('visible');
+
+    updateAll();
+}
+
+function clearExtreme() {
+    activeExtreme = null;
+    costMultiplier = {};
+    document.getElementById('extreme-banner').classList.remove('visible');
+}
+
+// ====================================================
+// 計算引擎
+// ====================================================
+function calcCarbon(v) {
+    const bd = {};
     let total = 0;
-    const breakdown = {};
-    for (const [key, pct] of Object.entries(values)) {
-        const generation = TOTAL_GENERATION * (pct / 100); // 億度
-        const carbon = generation * CARBON_FACTOR[key] / 10000; // 百萬噸
-        breakdown[key] = carbon;
-        total += carbon;
-    }
-    return { total: total, breakdown: breakdown };
+    KEYS.forEach(k => {
+        const gen = TOTAL_GEN * (v[k] / 100);
+        const c = gen * CARBON[k] / 10000;
+        bd[k] = c;
+        total += c;
+    });
+    return { total, breakdown: bd };
 }
 
-function calculatePrice(values) {
-    let weightedCost = 0;
-    const breakdown = {};
-    for (const [key, pct] of Object.entries(values)) {
-        breakdown[key] = COST_FACTOR[key];
-        weightedCost += (pct / 100) * COST_FACTOR[key];
-    }
-    return { average: weightedCost, breakdown: breakdown };
+function calcPrice(v) {
+    let avg = 0;
+    KEYS.forEach(k => {
+        const c = COST[k] * (costMultiplier[k] || 1);
+        avg += (v[k] / 100) * c;
+    });
+    return avg;
 }
 
-function calculateStability(values) {
-    let score = 0;
-    for (const [key, pct] of Object.entries(values)) {
-        score += (pct / 100) * STABILITY_FACTOR[key] * 100;
-    }
-    // 如果再生能源超過 50%，額外扣分（間歇性問題）
-    const renewablePercent = (values.solar || 0) + (values.wind || 0);
-    if (renewablePercent > 50) {
-        score -= (renewablePercent - 50) * 0.5;
-    }
-    // 如果總和不是100%，穩定度為0
-    if (getTotal(values) !== 100) {
-        score = 0;
-    }
-    return Math.max(0, Math.min(100, Math.round(score)));
+function calcStability(v) {
+    let s = 0;
+    KEYS.forEach(k => s += (v[k] / 100) * STABILITY[k] * 100);
+    const re = (v.solar || 0) + (v.wind || 0);
+    if (re > 50) s -= (re - 50) * 0.5;
+    if (Math.abs(getTotal(v) - 100) > 1) s = 0;
+    return Math.max(0, Math.min(100, +s.toFixed(1)));
 }
 
-// ============================
-// 分析文字生成
-// ============================
+// ====================================================
+// 行動建議
+// ====================================================
+function generateActions(v, carbon, price, stability) {
+    const items = [];
+    const carbonDiff = (carbon.total - BASELINE.carbon) / BASELINE.carbon * 100;
+    const priceDiff = (price - BASELINE.price) / BASELINE.price * 100;
+    const re = (v.solar || 0) + (v.wind || 0);
 
-function generateAnalysis(values, carbon, price, stability) {
-    const total = getTotal(values);
-    if (total !== 100) {
-        return '<p>請調整滑桿使能源配比合計為 100%，即可生成分析報告。</p>';
+    if (carbonDiff > 15) {
+        items.push({ icon:'&#128663;', color:'red', title:'減少開車通勤', text:`目前能源結構碳排偏高。每週少開車兩天改搭大眾運輸，一個人一年可減少約 2,400 公斤 CO2，相當於種 40 棵樹的年吸碳量。` });
+        items.push({ icon:'&#127981;', color:'red', title:'關注電廠轉型進度', text:`燃煤佔比 ${v.coal.toFixed(1)}% 仍偏高，每降低 1% 燃煤佔比，台灣年碳排可減少約 ${(TOTAL_GEN*0.01*CARBON.coal/10000).toFixed(1)} 百萬噸。你可以在公共議題中表達對加速減煤的支持。` });
+    } else if (carbonDiff > 5) {
+        items.push({ icon:'&#128690;', color:'yellow', title:'嘗試綠色通勤', text:`碳排比基準高出 ${carbonDiff.toFixed(1)}%。這週試著騎一次 YouBike 上班或上學，單趟 5 公里可省下約 1.2 公斤碳排。` });
+    } else if (carbonDiff < -10) {
+        items.push({ icon:'&#127793;', color:'green', title:'低碳配比表現優異', text:`碳排比現況減少 ${Math.abs(carbonDiff).toFixed(1)}%，這相當於每年少了 ${(Math.abs(carbon.total - BASELINE.carbon) * 10).toFixed(0)} 萬輛汽車的排放量。繼續支持再生能源發展！` });
     }
 
-    let text = '';
-    const carbonDiff = ((carbon.total - BASELINE.carbon) / BASELINE.carbon * 100).toFixed(1);
-    const priceDiff = ((price.average - BASELINE.price) / BASELINE.price * 100).toFixed(1);
-    const stabilityDiff = stability - BASELINE.stability;
-
-    // 碳排分析
-    if (carbonDiff < -20) {
-        text += `<p>在你選擇的能源配比下，台灣年碳排放量約 <span class="highlight-green">${carbon.total.toFixed(1)} 百萬噸 CO2</span>，比 2025 現況大幅減少 <span class="highlight-green">${Math.abs(carbonDiff)}%</span>。這是一個非常積極的減碳方案。`;
-    } else if (carbonDiff < 0) {
-        text += `<p>年碳排放量約 <span class="highlight-green">${carbon.total.toFixed(1)} 百萬噸 CO2</span>，比現況減少 <span class="highlight-green">${Math.abs(carbonDiff)}%</span>，朝減碳目標前進。`;
-    } else if (carbonDiff > 10) {
-        text += `<p>年碳排放量約 <span class="highlight-red">${carbon.total.toFixed(1)} 百萬噸 CO2</span>，比現況增加 <span class="highlight-red">${carbonDiff}%</span>，與減碳目標背道而馳。`;
-    } else {
-        text += `<p>年碳排放量約 ${carbon.total.toFixed(1)} 百萬噸 CO2，與 2025 現況相近。`;
-    }
-
-    // 最大碳排來源
-    const maxCarbonSource = Object.entries(carbon.breakdown).sort((a, b) => b[1] - a[1])[0];
-    text += `最大碳排來源是<span class="highlight-yellow">${ENERGY_NAMES[maxCarbonSource[0]]}</span>，佔總碳排的 ${(maxCarbonSource[1] / carbon.total * 100).toFixed(0)}%。</p>`;
-
-    // 電價分析
-    if (priceDiff > 15) {
-        text += `<p>平均電價約 <span class="highlight-red">${price.average.toFixed(2)} 元/度</span>，比現況上漲 ${priceDiff}%。高電價可能影響產業競爭力與民生負擔。`;
-    } else if (priceDiff > 0) {
-        text += `<p>平均電價約 <span class="highlight-yellow">${price.average.toFixed(2)} 元/度</span>，比現況微幅上漲 ${priceDiff}%。`;
-    } else {
-        text += `<p>平均電價約 <span class="highlight-green">${price.average.toFixed(2)} 元/度</span>，比現況降低 ${Math.abs(priceDiff)}%。`;
-    }
-    text += '</p>';
-
-    // 穩定度分析
-    const renewablePct = (values.solar || 0) + (values.wind || 0);
-    if (stability < 60) {
-        text += `<p>供電穩定度僅 <span class="highlight-red">${stability} 分</span>，存在嚴重的供電風險。`;
-        if (renewablePct > 40) {
-            text += `再生能源佔比達 ${renewablePct}%，太陽能和風力的間歇性會導致夜間或無風時段供電不足，需要大規模儲能設施配合。`;
+    if (stability < 65) {
+        items.push({ icon:'&#9889;', color:'red', title:'避開用電尖峰時段', text:`供電穩定度僅 ${stability.toFixed(1)} 分，建議避免在下午 1-3 點同時使用大功率電器。冷氣調高 1 度可減少 6% 耗電量。` });
+        if (re > 40) {
+            items.push({ icon:'&#128267;', color:'yellow', title:'善用儲能設備', text:`再生能源佔比 ${re.toFixed(1)}% 偏高，間歇性是最大風險。家用儲能電池可以儲存白天的太陽能供夜間使用，穩定供電。` });
         }
-    } else if (stability < 75) {
-        text += `<p>供電穩定度 <span class="highlight-yellow">${stability} 分</span>，尚可但有改善空間。`;
-    } else {
-        text += `<p>供電穩定度 <span class="highlight-green">${stability} 分</span>，供電品質良好。`;
-    }
-    text += '</p>';
-
-    // 核能相關分析
-    if (values.nuclear > 30) {
-        text += `<p><span class="highlight-blue">核能觀察：</span>核能佔比 ${values.nuclear}%，雖然碳排極低且供電穩定，但需要考慮核廢料處理、社會接受度、以及新核電廠的建設時間（通常 10-15 年）。台灣目前面臨核一、核二已除役，核三即將除役的現實。</p>`;
+    } else if (stability >= 85) {
+        items.push({ icon:'&#9989;', color:'green', title:'供電品質穩定', text:`穩定度 ${stability.toFixed(1)} 分，電網運行良好。這是推動電動車和熱泵熱水器等電氣化設備的好時機。` });
     }
 
-    // 總結
-    text += '<p><strong>結論：</strong>';
-    if (carbonDiff < -15 && stability > 70 && priceDiff < 20) {
-        text += '<span class="highlight-green">這是一個兼顧減碳與穩定的優良方案。</span>減碳幅度明顯，供電穩定度維持在可接受範圍，電價漲幅可控。';
-    } else if (carbonDiff < -30 && stability < 60) {
-        text += '這個方案減碳力道很強，但<span class="highlight-red">供電穩定度不足</span>，在缺乏大規模儲能的情況下可能造成供電危機。';
-    } else if (carbonDiff > 0) {
-        text += '這個方案<span class="highlight-red">無法達到減碳目標</span>，建議降低化石燃料佔比，增加低碳能源。';
-    } else {
-        text += '能源政策沒有完美答案，每種選擇都是在碳排、電價、穩定度之間取捨。重要的是用數據做出知情的決策。';
+    if (priceDiff > 15) {
+        items.push({ icon:'&#128176;', color:'yellow', title:'升級節能家電', text:`電價比基準高出 ${priceDiff.toFixed(1)}%。更換一台變頻冷氣，每年可省下約 NT$2,000-3,500 電費，還能減少 300 公斤碳排。` });
+    } else if (priceDiff < -5) {
+        items.push({ icon:'&#127775;', color:'green', title:'電價友善的能源配比', text:`電價比現況低 ${Math.abs(priceDiff).toFixed(1)}%。低電價有利於吸引產業投資，但需要注意是否犧牲了環境成本。` });
     }
-    text += '</p>';
 
-    return text;
+    if (re > 20 && re <= 40) {
+        items.push({ icon:'&#9728;', color:'blue', title:'在白天充電', text:`太陽能佔比 ${v.solar.toFixed(1)}%，中午 11 點到下午 2 點是發電高峰。把手機、筆電的充電時間排在白天，直接使用綠電。` });
+    }
+
+    if (items.length === 0) {
+        items.push({ icon:'&#127758;', color:'green', title:'持續關注能源議題', text:'目前的能源配比表現均衡。持續關注能源政策發展，用你的知識影響身邊的人，每個人的選擇都會匯聚成改變的力量。' });
+    }
+
+    return items;
 }
 
-// ============================
+// ====================================================
 // UI 更新
-// ============================
-
+// ====================================================
 function updateAll() {
-    const values = getValues();
-    const total = getTotal(values);
+    const v = getValues();
+    const total = getTotal(v);
 
-    // 更新顯示值
-    for (const key of Object.keys(values)) {
-        document.getElementById(`${key}-value`).textContent = `${values[key]}%`;
+    // Slider values
+    KEYS.forEach(k => {
+        document.getElementById(`${k}-value`).textContent = `${v[k].toFixed(1)}%`;
+    });
+
+    // Total bar
+    const bar = document.getElementById('total-bar');
+    const diff = Math.abs(total - 100);
+    bar.textContent = `合計：${total.toFixed(1)}%`;
+    bar.className = diff < 0.5 ? 'total-bar valid' : 'total-bar invalid';
+    if (diff >= 0.5) {
+        bar.textContent += total > 100 ? `（超過 ${(total-100).toFixed(1)}%）` : `（不足 ${(100-total).toFixed(1)}%）`;
     }
 
-    // 更新總計
-    const totalBar = document.getElementById('total-bar');
-    totalBar.textContent = `合計：${total}%`;
-    totalBar.className = total === 100 ? 'total-bar valid' : 'total-bar invalid';
-    if (total !== 100) {
-        totalBar.textContent += total > 100 ? `（超過 ${total - 100}%，請減少）` : `（不足 ${100 - total}%，請增加）`;
-    }
+    const valid = diff < 0.5;
+    const carbon = calcCarbon(v);
+    const price = calcPrice(v);
+    const stability = calcStability(v);
 
-    // 計算結果
-    const carbon = calculateCarbon(values);
-    const price = calculatePrice(values);
-    const stability = calculateStability(values);
-
-    // 更新結果卡片
-    if (total === 100) {
-        document.getElementById('carbon-result').textContent = carbon.total.toFixed(1);
-        document.getElementById('price-result').textContent = price.average.toFixed(2);
-        document.getElementById('stability-result').textContent = stability;
-
-        // 比較指標
+    // Result cards
+    if (valid) {
+        animateNumber('carbon-result', carbon.total, 1);
+        animateNumber('price-result', price, 2);
+        animateNumber('stability-result', stability, 1);
         updateCompare('carbon', carbon.total, BASELINE.carbon, true);
-        updateCompare('price', price.average, BASELINE.price, true);
+        updateCompare('price', price, BASELINE.price, true);
         updateCompare('stability', stability, BASELINE.stability, false);
     } else {
-        document.getElementById('carbon-result').textContent = '--';
-        document.getElementById('price-result').textContent = '--';
-        document.getElementById('stability-result').textContent = '--';
-        document.getElementById('carbon-compare').textContent = '';
-        document.getElementById('price-compare').textContent = '';
-        document.getElementById('stability-compare').textContent = '';
+        ['carbon-result','price-result','stability-result'].forEach(id => document.getElementById(id).textContent = '--');
+        ['carbon-compare','price-compare','stability-compare'].forEach(id => document.getElementById(id).textContent = '');
     }
 
-    // 更新圖表
-    pieChart.data.datasets[0].data = Object.values(values);
-    pieChart.update();
+    // Charts
+    pieChart.data.datasets[0].data = KEYS.map(k => +v[k].toFixed(1));
+    pieChart.update('none');
+    carbonBarChart.data.datasets[0].data = KEYS.map(k => +carbon.breakdown[k].toFixed(2));
+    carbonBarChart.update('none');
+    costBarChart.data.datasets[0].data = KEYS.map(k => +(COST[k] * (costMultiplier[k]||1) * v[k]/100 * 100).toFixed(1));
+    costBarChart.update('none');
 
-    carbonBarChart.data.datasets[0].data = Object.values(carbon.breakdown).map(v => parseFloat(v.toFixed(1)));
-    carbonBarChart.update();
-
-    costBarChart.data.datasets[0].data = Object.keys(values).map(key => {
-        return parseFloat((COST_FACTOR[key] * (values[key] / 100) * 100).toFixed(1));
-    });
-    costBarChart.options.scales.y.title.text = '加權成本貢獻';
-    costBarChart.update();
-
-    // 更新分析文字
-    document.getElementById('analysis-text').innerHTML = generateAnalysis(values, carbon, price, stability);
+    // Action items
+    if (valid) renderActions(generateActions(v, carbon, price, stability));
 }
 
-function updateCompare(type, current, baseline, lowerIsBetter) {
-    const el = document.getElementById(`${type}-compare`);
-    const diff = ((current - baseline) / baseline * 100).toFixed(1);
+function animateNumber(id, target, decimals) {
+    const el = document.getElementById(id);
+    const current = parseFloat(el.textContent) || 0;
+    const diff = target - current;
+    if (Math.abs(diff) < 0.01) { el.textContent = target.toFixed(decimals); return; }
+    let step = 0;
+    const steps = 12;
+    const inc = diff / steps;
+    const timer = setInterval(() => {
+        step++;
+        if (step >= steps) {
+            el.textContent = target.toFixed(decimals);
+            clearInterval(timer);
+        } else {
+            el.textContent = (current + inc * step).toFixed(decimals);
+        }
+    }, 25);
+}
 
-    if (Math.abs(diff) < 1) {
-        el.textContent = '與現況持平';
-        el.className = 'result-compare compare-same';
-    } else if ((diff < 0 && lowerIsBetter) || (diff > 0 && !lowerIsBetter)) {
-        el.textContent = `比現況${lowerIsBetter ? '減少' : '提升'} ${Math.abs(diff)}%`;
+function updateCompare(type, val, base, lowerBetter) {
+    const el = document.getElementById(`${type}-compare`);
+    const d = ((val - base) / base * 100).toFixed(1);
+    if (Math.abs(d) < 1) {
+        el.textContent = '與現況持平'; el.className = 'result-compare compare-same';
+    } else if ((d < 0 && lowerBetter) || (d > 0 && !lowerBetter)) {
+        el.textContent = `${lowerBetter?'減少':'提升'} ${Math.abs(d)}%`;
         el.className = 'result-compare compare-better';
     } else {
-        el.textContent = `比現況${lowerIsBetter ? '增加' : '降低'} ${Math.abs(diff)}%`;
+        el.textContent = `${lowerBetter?'增加':'降低'} ${Math.abs(d)}%`;
         el.className = 'result-compare compare-worse';
     }
 }
 
-function updateFromSlider(source) {
-    // 標記為自訂模式
-    document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelector('[onclick="loadScenario(\'custom\')"]').classList.add('active');
-    updateAll();
+function renderActions(items) {
+    const container = document.getElementById('action-items');
+    container.innerHTML = items.map(it => `
+        <div class="action-item">
+            <div class="action-icon ${it.color}">${it.icon}</div>
+            <div class="action-text">
+                <h3>${it.title}</h3>
+                <p>${it.text}</p>
+            </div>
+        </div>
+    `).join('');
 }
 
-function loadScenario(name) {
-    const scenario = SCENARIOS[name];
+// ====================================================
+// 圖表初始化
+// ====================================================
+function initCharts() {
+    const chartColors = KEYS.map(k => COLORS[k]);
+    const chartLabels = KEYS.map(k => NAMES[k]);
+    const fontColor = '#5a6e5a';
+    const gridColor = 'rgba(90,110,90,0.1)';
 
-    // 更新按鈕狀態
-    document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
-    event.target.classList.add('active');
+    Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Noto Sans TC', sans-serif";
 
-    if (name === 'custom') return; // 自訂模式不改滑桿
-
-    if (scenario) {
-        for (const [key, value] of Object.entries(scenario)) {
-            if (key === 'name') continue;
-            document.getElementById(key).value = value;
+    pieChart = new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: chartLabels,
+            datasets: [{ data: [33,44,3,10,6,4], backgroundColor: chartColors, borderColor: '#fff', borderWidth: 2 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '55%',
+            plugins: {
+                legend: { position: 'bottom', labels: { color: fontColor, font: { size: 11 }, padding: 12, usePointStyle: true, pointStyleWidth: 8 } },
+                tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed.toFixed(1)}%` } }
+            }
         }
-        updateAll();
-    }
+    });
+
+    const barOpts = {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, ticks: { color: fontColor, font: { size: 11 } }, grid: { color: gridColor } },
+            x: { ticks: { color: fontColor, font: { size: 11 } }, grid: { display: false } }
+        }
+    };
+
+    carbonBarChart = new Chart(document.getElementById('carbonBarChart'), {
+        type: 'bar',
+        data: {
+            labels: chartLabels,
+            datasets: [{ data: [0,0,0,0,0,0], backgroundColor: chartColors.map(c=>c+'cc'), borderColor: chartColors, borderWidth: 1, borderRadius: 6 }]
+        },
+        options: { ...barOpts, scales: { ...barOpts.scales, y: { ...barOpts.scales.y, title: { display: true, text: '百萬噸 CO2', color: fontColor } } } }
+    });
+
+    costBarChart = new Chart(document.getElementById('costBarChart'), {
+        type: 'bar',
+        data: {
+            labels: chartLabels,
+            datasets: [{ data: [0,0,0,0,0,0], backgroundColor: chartColors.map(c=>c+'cc'), borderColor: chartColors, borderWidth: 1, borderRadius: 6 }]
+        },
+        options: { ...barOpts, scales: { ...barOpts.scales, y: { ...barOpts.scales.y, title: { display: true, text: '加權成本貢獻', color: fontColor } } } }
+    });
 }
 
-// ============================
-// 初始化
-// ============================
-
+// ====================================================
+// Init
+// ====================================================
 window.addEventListener('DOMContentLoaded', () => {
     initCharts();
-    updateAll();
+    switchMode('live');
 });
 </script>
-
 </body>
 </html>
